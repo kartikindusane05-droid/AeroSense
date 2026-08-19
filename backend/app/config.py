@@ -47,8 +47,10 @@ class Settings:
     def database_url(self) -> str:
         """
         Safely retrieves the PostgreSQL DATABASE_URL from environment.
+        Normalizes standard cloud postgres URLs (e.g. Render, Supabase, Neon)
+        to the postgresql+psycopg driver scheme.
         Raises ValueError if not configured or still set to a placeholder value.
-        Never hardcodes credentials — reads from backend/.env only.
+        Never hardcodes credentials — reads from environment only.
         """
         url = os.getenv("DATABASE_URL", "").strip()
         if not url or any(p in url for p in self.PLACEHOLDER_PASSWORDS):
@@ -56,6 +58,10 @@ class Settings:
                 "DATABASE_URL is not configured. "
                 "Please set a valid connection string in backend/.env"
             )
+        if url.startswith("postgres://"):
+            url = "postgresql+psycopg://" + url[len("postgres://"):]
+        elif url.startswith("postgresql://") and not url.startswith("postgresql+"):
+            url = "postgresql+psycopg://" + url[len("postgresql://"):]
         return url
 
     def is_database_configured(self) -> bool:

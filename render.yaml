@@ -1,0 +1,42 @@
+# ==============================================================================
+# AeroSense — Render Blueprint Configuration (Infrastructure-as-Code)
+# ==============================================================================
+
+services:
+  # --- Backend FastAPI Web Service ---
+  - type: web
+    name: aerosense-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    region: oregon
+    buildCommand: pip install -r requirements.txt && alembic upgrade head
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 2
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: ENVIRONMENT
+        value: production
+      - key: OPENWEATHER_API_KEY
+        sync: false # Set in Render Dashboard -> Environment
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aerosense-db
+          property: connectionString
+      - key: AEROSENSE_SCHEDULER_ENABLED
+        value: "true"
+      - key: AEROSENSE_COLLECTION_INTERVAL_MINUTES
+        value: "30"
+      - key: AEROSENSE_ALLOWED_ORIGINS
+        value: "*" # Update to your Vercel deployment URL (e.g., https://aerosense.vercel.app)
+
+# --- Managed PostgreSQL Database ---
+databases:
+  - name: aerosense-db
+    databaseName: aerosense
+    user: aerosense_user
+    plan: free
+    region: oregon
+    postgresMajorVersion: "16"
