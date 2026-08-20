@@ -39,6 +39,7 @@ def _build_engine():
         max_overflow=10,     # Extra connections allowed beyond pool_size
         pool_pre_ping=True,  # Test connections before checkout (handles stale connections)
         pool_recycle=3600,   # Recycle connections after 1 hour
+        connect_args={"connect_timeout": 10},  # Fast failure on unreachable database host
         echo=False,          # Set True temporarily for SQL debugging; never in production
     )
 

@@ -32,16 +32,30 @@ async def lifespan(app: FastAPI):
     # --- Startup ---
     if settings.scheduler_enabled:
         logger.info("Scheduler is enabled — starting background scheduler...")
-        start_scheduler()
+        try:
+            start_scheduler()
+        except Exception as exc:
+            logger.error(
+                "Failed to start background scheduler during startup: %s",
+                type(exc).__name__,
+                exc_info=True,
+            )
     else:
         logger.info("Scheduler is disabled (AEROSENSE_SCHEDULER_ENABLED=false). No automatic collection.")
 
     yield  # Application runs
 
     # --- Shutdown ---
-    if is_scheduler_running():
-        logger.info("Application shutting down — stopping background scheduler...")
-        stop_scheduler()
+    try:
+        if is_scheduler_running():
+            logger.info("Application shutting down — stopping background scheduler...")
+            stop_scheduler()
+    except Exception as exc:
+        logger.error(
+            "Error stopping background scheduler during shutdown: %s",
+            type(exc).__name__,
+            exc_info=True,
+        )
 
 
 app = FastAPI(
