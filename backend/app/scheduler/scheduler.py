@@ -131,12 +131,7 @@ class SchedulerManager:
     def _run_loop(self) -> None:
         """Worker loop executed inside background daemon thread."""
         while not self._stop_event.is_set():
-            # Wait for interval, or until stop_event is set
-            stopped = self._stop_event.wait(timeout=self._interval_seconds)
-            if stopped:
-                break
-
-            # Execute job
+            # Execute job immediately on first cycle, and after each interval
             if self._job_func:
                 try:
                     result = self._job_func()
@@ -168,6 +163,11 @@ class SchedulerManager:
                         f"Unhandled error in scheduled job "
                         f"({type(exc).__name__}). Cycle skipped."
                     )
+
+            # Wait for interval, or until stop_event is set
+            stopped = self._stop_event.wait(timeout=self._interval_seconds)
+            if stopped:
+                break
 
         self._running = False
 

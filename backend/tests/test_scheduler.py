@@ -170,6 +170,23 @@ class TestSchedulerLifecycle:
         # Not running
         assert mgr.is_running() is False
 
+    def test_scheduler_executes_job_immediately_on_start(self):
+        """Scheduler executes job immediately on start before waiting for interval."""
+        mgr = _make_clean_manager()
+        job_ran = threading.Event()
+
+        def test_job():
+            job_ran.set()
+
+        started = mgr.start(interval_seconds=3600.0, job_func=test_job)
+        try:
+            assert started is True
+            # Job should execute immediately without waiting for 3600s interval
+            executed = job_ran.wait(timeout=2.0)
+            assert executed is True
+        finally:
+            mgr.stop()
+
 
 # ===========================================================================
 # 3. Heartbeat Job Tests
